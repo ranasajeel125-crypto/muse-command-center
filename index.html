@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse Command Center — Rana Sahab</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;margin:0;padding:16px}h1{font-size:22px}.card{background:#141e33;border:1px solid #26365a;border-radius:14px;padding:14px;margin:12px 0}input,select,textarea{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #33497a;background:#0b1220;color:#e8eef7}button{background:#a3e635;color:#111;border:0;padding:11px 16px;border-radius:9px;font-weight:700}.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:#26365a;margin:2px;font-size:12px}.pending{color:#facc15}.done{color:#a3e635}.working{color:#38bdf8}.blocked{color:#f87171}small{color:#9fb0cc}</style></head>
+<body>
+<h1>🎛️ Muse Command Center</h1>
+<p><small>Ek command, saare Muse. Command main Muse board par lagata hai, baqi Muse accounts board check karke kaam karte hain aur status wapas aata hai. Password kabhi nahi.</small></p>
+
+<div class="card"><h3>📣 Nayi command banao</h3>
+<label>Target</label><select id="target"><option value="all">Sab accounts (all)</option><option value="test">Test group</option></select>
+<label>Title</label><input id="title" placeholder="Maslan: Aaj ki video banao">
+<label>Command tafseel</label><textarea id="body" rows="4" placeholder="Poori command likhen..."></textarea>
+<button onclick="makeCmd()">Command tayyar karo</button>
+<p><small>Button dabane se command ka text ban jayega. Woh copy karke main Muse ko bhej dein — woh board par laga dega aur sab accounts ko mil jayegi.</small></p>
+<textarea id="out" rows="5" readonly placeholder="Tayyar command yahan aayegi"></textarea>
+<button onclick="navigator.clipboard.writeText(document.getElementById('out').value)">Copy karo</button></div>
+
+<div class="card"><h3>👥 Muse accounts (<span id="acount">…</span>)</h3><div id="accounts">Load ho raha hai…</div>
+<p><small>Naya account add karne ke liye main Muse ko naam/Gmail label bata dein (password nahi). 40+ accounts ki jagah hai.</small></p></div>
+
+<div class="card"><h3>📋 Commands aur status</h3><div id="commands">Load ho raha hai…</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function makeCmd(){const t=$('target').value,ti=$('title').value.trim(),b=$('body').value.trim();
+$('out').value=`COMMAND BOARD PAR LAGAO\nTarget: ${t}\nTitle: ${ti}\nCommand: ${b}`;}
+async function load(){try{
+const [a,c,s]=await Promise.all(['accounts.json','commands.json','status.json'].map(f=>fetch(f+'?t='+Date.now()).then(r=>r.json())));
+$('acount').textContent=a.accounts.length;
+$('accounts').innerHTML=a.accounts.map(x=>`<div><span class="pill">${x.id}</span> <b>${x.name}</b> ${x.gmail_label?'· '+x.gmail_label:''} <span class="pill">${x.group}</span> <small>${x.status}</small></div>`).join('');
+$('commands').innerHTML=c.commands.slice().reverse().map(cmd=>{
+const st=s.statuses.filter(x=>x.command_id===cmd.id);
+return `<div class="card"><b>${cmd.id}</b> · target: ${cmd.target} · <small>${cmd.created_at}</small><br><b>${cmd.title}</b><p>${cmd.body}</p>`+
+st.map(x=>`<div><span class="pill">${x.account_id}</span> <span class="${x.status}"><b>${x.status}</b></span> <small>${x.note||''} ${x.updated_at||''}</small></div>`).join('')+'</div>';}).join('')||'Abhi koi command nahi.';
+}catch(e){$('commands').textContent='Data load nahi hua: '+e;}}
+load();
+</script></body></html>
